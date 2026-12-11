@@ -70,7 +70,7 @@ Schedule: `{"type": "schedule", "scheduled_time": "2026-01-01T09:00:00Z"}`. Manu
 
 ## Secrets and connections
 
-Nothing secret is in the environment. The script asks for each credential when it needs it, with `clickruntime.credentials`:
+Nothing secret is in the environment. The script asks for each credential when it needs it, with `credentials` (`from clickruntime import credentials`):
 
 ```python
 from google.oauth2.credentials import Credentials

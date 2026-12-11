@@ -91,7 +91,7 @@ Add `timezone` to each.
 
 ## Setup needs
 
-Each item is `{kind, provider, name, hint}`. The script reads each one with `clickruntime.credentials`.
+Each item is `{kind, provider, name, hint}`. The script reads each one with `credentials` (`from clickruntime import credentials`).
 
 | `kind` | Required fields | Notes |
 |---|---|---|
