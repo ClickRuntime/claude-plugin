@@ -27,12 +27,12 @@ Look up the service's current API docs before declaring anything: its auth metho
 
 ### API key or token (`secret`)
 
-Use when the service offers an API key, personal access token, bot token or secret URL (such as an incoming webhook URL).
+Use when the service offers an API key, personal access token, bot token or secret URL (such as a channel's incoming post URL).
 
 - Declare `{"kind": "secret", "provider": "<service>", "name": "<NAME>", "hint": "<hint>"}`. The name is UPPER_SNAKE: the service's documented variable name if it has one, otherwise `<SERVICE>_API_KEY` or `<SERVICE>_TOKEN`. Reusing the same name lets one key serve several automations.
-- A service that needs several values (an account ID and a token, a key and a webhook signing secret) gets one secret need per value. Values that are not secret (a from number, a base ID, a chat ID) go in the script.
+- A service that needs several values (an account ID and a token, a key and an HTTP callback signing secret) gets one secret need per value. Values that are not secret (a from number, a base ID, a chat ID) go in the script.
 - Ask for the least access: a restricted, read-only or fine-grained key limited to the resources the script uses, when the service offers one.
-- Hint: one sentence on where the person creates it, such as "In <Service>, open the developer or API settings and create a key with read access only." Some keys take a while to activate or must be shared with a resource (a page, a base, a channel) before they work; say so in the hint when the docs say so.
+- Hint: one sentence on where the person creates it, such as "In <Service>, open the developer or API page and create a key with read access only." Some keys take a while to activate or must be shared with a resource (a page, a base, a channel) before they work; say so in the hint when the docs say so.
 - Script: send the key the way the service's docs say (usually `Authorization: Bearer ...` or an `x-api-key` header), with `http` for timeouts and retries. Use the service's own Python package only when it is simpler and declared in dependencies.
 
 ### OAuth account (`connection`)

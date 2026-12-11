@@ -1,6 +1,6 @@
 ---
 name: write-and-fix-a-script
-description: Write, test, or fix the Python script behind an automation, or run the person's own code on a schedule or webhook. Use when the person says "run my code", shares a script to automate, asks why a script errors, wants to change what a live automation does, wants an automation that uses AI to classify, summarize, or extract from text, or when a script needs names or ids from a service (form fields, sheet columns, channel ids) or one-time setup before it goes live.
+description: Write, test, or fix the Python script behind an automation, or run the person's own code on a schedule or HTTP callback. Use when the person says "run my code", shares a script to automate, asks why a script errors, wants to change what a live automation does, wants an automation that uses AI to classify, summarize, or extract from text, or when a script needs names or ids from a service (form fields, sheet columns, channel ids) or one-time setup before it goes live.
 ---
 
 Explicit instructions from the person override this skill. If they ask for something different from these steps, follow them, as long as it stays within the safety rules below.
@@ -31,7 +31,7 @@ Never guess a name, id or field that the script depends on: form field names, a 
 There are two purposes:
 
 - **Discover** (`purpose: "discover"`): read something the automation needs from the service's API, such as a form's field names, a sheet's headers or a channel id. It only reads.
-- **Setup** (`purpose: "setup"`): create or change something once before the automation runs, such as the spreadsheet with its header row, the webhook registered with the sender, or a label.
+- **Setup** (`purpose: "setup"`): create or change something once before the automation runs, such as the spreadsheet with its header row, the HTTP callback registered with the sender, or a label.
 
 A setup script reads keys and connections like any script, so they must be set up before it can run. Follow these steps in order:
 
@@ -50,7 +50,7 @@ A setup script reads keys and connections like any script, so they must be set u
 8. **Use the result.**
    - Discover: use only what the result shows, and show the person what you found before writing the automation around it.
    - Setup: say what was created, and write the returned ids into the automation's script as constants. Nothing from the run is kept.
-   - If it failed, read the error and logs, fix the script and run it again. A setup script must be safe to run twice: find the existing sheet or webhook before creating one.
+   - If it failed, read the error and logs, fix the script and run it again. A setup script must be safe to run twice: find the existing sheet or HTTP callback before creating one.
 9. **Declare the same keys and connections in the automation's `setup_needs`**, with the same account names, so setup is already complete when you deploy it.
 
 Rules for both purposes:
@@ -72,7 +72,7 @@ Each automation has its own state that survives between runs. Use it whenever th
 
 ## When a tool call is blocked
 
-The assistant's own safety checks sometimes block a `save_draft`, `update_draft` or `change_automation` call (for example "This tool call was blocked by OpenAI's safety checks"). This is not a ClickRuntime error. The usual cause is a long ID-like value in the script that looks like a key, such as a spreadsheet ID, a folder ID or a webhook path.
+The assistant's own safety checks sometimes block a `save_draft`, `update_draft` or `change_automation` call (for example "This tool call was blocked by OpenAI's safety checks"). This is not a ClickRuntime error. The usual cause is a long ID-like value in the script that looks like a key, such as a spreadsheet ID, a folder ID or an HTTP callback path.
 
 By default, write such IDs in the script as plain constants: a secret needs the person to save it, so do not use one unless you have to. Only when a call is blocked:
 
@@ -84,13 +84,13 @@ If the call is still blocked without those values, tell the person what you were
 
 ## What scripts can't do
 
-- Outbound calls only over HTTPS (`https://`, port 443). No `http://` URLs, other ports, raw sockets, or UDP. Send email with `notify.email_me` or an email service's HTTPS API, not SMTP.
+- Outbound calls only over HTTPS (port 443). No plain HTTP, other ports, raw sockets, or UDP. Send email with `notify.email_me` or an email service's HTTPS API, not SMTP.
 - No `subprocess`, `os.system`, `multiprocessing`, or `ctypes`. Use the service's HTTPS API or a pure-Python library instead.
 - A draft that breaks these rules is rejected with the reason, and they are blocked at run time with a clear error. If the person's own code does any of this, rewrite that part and tell them why.
 
 ## Using AI
 
-Scripts can call a model with `clickruntime.ai` and no API key; see Using AI in [runtime.md](references/runtime.md).
+Scripts can call a model with `from clickruntime import ai` and no API key; see Using AI in [runtime.md](references/runtime.md).
 
 - When a step needs AI (classifying, summarising, extracting from free text), use ClickRuntime's built-in AI. The ClickRuntime SDK gives scripts an AI model with no API key to set up: `from clickruntime import ai`, then `ai.generate(prompt, system=None, max_output_tokens=512, json_schema=None)`, which returns a result with `.text` (and `.json` when `json_schema` is given). Do not ask which AI provider or model to use and do not ask for an AI key: tell the person the automation uses ClickRuntime's built-in AI. Only when the person asks for a specific provider of their own (for example their OpenAI or Anthropic key), save that key as a secret and call that provider's API instead.
 

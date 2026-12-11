@@ -6,7 +6,7 @@ Credentials are read inside the handler with `clickruntime.credentials`: `creden
 
 ## 1. Page changed, email me
 
-Prompt: "Every hour, check https://example.com/careers and email me if it changes."
+Prompt: "Every hour, check my careers page and email me if it changes."
 
 - pattern: `schedule`
 - schedule: `{"kind": "hourly", "minute": 0, "timezone": "UTC"}`
@@ -17,7 +17,7 @@ import hashlib
 from bs4 import BeautifulSoup
 from clickruntime import on_trigger, state, log, notify, http
 
-URL = "https://example.com/careers"
+URL = "<careers page address>"
 
 @on_trigger
 def run(event):
@@ -47,7 +47,7 @@ Prompt: "Every 15 minutes, check our status page and email me if it doesn't say 
 ```python
 from clickruntime import on_trigger, state, notify, http
 
-URL = "https://status.example.com"
+URL = "<status page address>"
 PHRASE = "All systems operational"
 
 @on_trigger
@@ -75,7 +75,7 @@ import re
 from bs4 import BeautifulSoup
 from clickruntime import on_trigger, state, log, notify, http
 
-URL = "https://shop.example.com/product/123"
+URL = "<product page address>"
 SELECTOR = ".price"
 TARGET = 50.0
 
@@ -89,7 +89,7 @@ def run(event):
     log.info("Price checked", extra={"price": price})
     last_alert = state.get("last_alert_price")
     if price < TARGET and last_alert != price:
-        notify.email_me("Price dropped", f"Now ${price:.2f} at {URL}")
+        notify.email_me("Price dropped", f"Now {price:.2f} at {URL}")
         state.set("last_alert_price", price)
     return {"price": price}
 ```
@@ -106,7 +106,7 @@ Prompt: "Post new posts from this blog's RSS feed to #news every 30 minutes."
 import feedparser
 from clickruntime import on_trigger, state, notify, report_fetched
 
-FEED = "https://blog.example.com/feed.xml"
+FEED = "<feed address>"
 CHANNEL = "#news"
 
 def post(text):
@@ -201,13 +201,14 @@ Prompt: "Every morning at 7, post the weather for Pune to #general."
 
 - pattern: `schedule`
 - schedule: `{"kind": "daily", "time": "07:00", "timezone": "Asia/Kolkata"}`
-- setup_needs: `[{"kind": "notifications"}, {"kind": "secret", "provider": "openweather", "name": "OPENWEATHER_API_KEY", "hint": "Sign in at openweathermap.org and copy a key from My API keys."}]`
+- setup_needs: `[{"kind": "notifications"}, {"kind": "secret", "provider": "openweather", "name": "OPENWEATHER_API_KEY", "hint": "Sign in to OpenWeather and copy a key from My API keys."}]`
 
 ```python
 from clickruntime import on_trigger, notify, http, credentials
 
 CITY = "Pune"
 CHANNEL = "#general"
+WEATHER_API = "<OpenWeather current weather endpoint>"
 
 def post(text):
     notify.slack(text, channel=CHANNEL)
@@ -215,7 +216,7 @@ def post(text):
 @on_trigger
 def run(event):
     resp = http.get(
-        "https://api.openweathermap.org/data/2.5/weather",
+        WEATHER_API,
         params={"q": CITY, "units": "metric", "appid": credentials.secret("OPENWEATHER_API_KEY")},
     )
     resp.raise_for_status()
@@ -227,7 +228,7 @@ def run(event):
 
 ## 8. API health check with alert on change
 
-Prompt: "Every 5 minutes, check https://api.example.com/health and message #ops if it stops returning 200."
+Prompt: "Every 5 minutes, check my service's health endpoint and message #ops if it stops returning 200."
 
 - pattern: `schedule`
 - schedule: `{"kind": "every_minutes", "every_minutes": 5, "timezone": "UTC"}`
@@ -236,7 +237,7 @@ Prompt: "Every 5 minutes, check https://api.example.com/health and message #ops 
 ```python
 from clickruntime import on_trigger, state, notify, http
 
-URL = "https://api.example.com/health"
+URL = "<health endpoint address>"
 CHANNEL = "#ops"
 
 def post(text):
@@ -262,17 +263,18 @@ Prompt: "Every Monday at 8am, email me the open issues labelled bug in my repo."
 
 - pattern: `schedule`
 - schedule: `{"kind": "weekly", "weekday": "monday", "time": "08:00", "timezone": "America/Los_Angeles"}`
-- setup_needs: `[{"kind": "secret", "provider": "github", "name": "GITHUB_TOKEN", "hint": "Create a fine-grained personal access token in GitHub Developer settings, limited to this repository."}]`
+- setup_needs: `[{"kind": "secret", "provider": "github", "name": "GITHUB_TOKEN", "hint": "Create a fine-grained personal access token in GitHub's developer options, limited to this repository."}]`
 
 ```python
 from clickruntime import on_trigger, notify, http, credentials
 
 REPO = "owner/repo"
+ISSUES_API = "<GitHub REST API: list issues for REPO>"
 
 @on_trigger
 def run(event):
     resp = http.get(
-        f"https://api.github.com/repos/{REPO}/issues",
+        ISSUES_API,
         params={"labels": "bug", "state": "open", "per_page": 50},
         headers={"Authorization": f"Bearer {credentials.secret('GITHUB_TOKEN')}", "Accept": "application/vnd.github+json"},
     )
@@ -295,21 +297,19 @@ Prompt: "Every evening, summarise today's Hacker News front page in five bullets
 import feedparser
 from clickruntime import on_trigger, notify, ai
 
-FEED = "https://news.ycombinator.com/rss"
+FEED = "<Hacker News RSS feed>"
 
 @on_trigger
 def run(event):
     titles = [e.title for e in feedparser.parse(FEED).entries[:30]]
     try:
         summary = ai.generate(
-            "
-".join(titles),
+            "\n".join(titles),
             system="Summarise these headlines in five short bullets.",
             max_output_tokens=300,
         ).text
     except (ai.AINotIncluded, ai.AILimitReached):
-        summary = "
-".join(f"- {t}" for t in titles[:10])
+        summary = "\n".join(f"- {t}" for t in titles[:10])
     notify.email_me("Today on Hacker News", summary)
     return {"headlines": len(titles)}
 ```
@@ -351,14 +351,14 @@ def run(event):
 Prompt: "When a Stripe payment succeeds, email me the amount and the customer's email."
 
 - pattern: `incoming`
-- setup_needs: `[{"kind": "secret", "provider": "stripe", "name": "STRIPE_WEBHOOK_SECRET", "hint": "In Stripe, open Developers > Webhooks, select the endpoint, and reveal the signing secret."}]`
+- setup_needs: `[{"kind": "secret", "provider": "stripe", "name": "STRIPE_SIGNING_SECRET", "hint": "In the Stripe Dashboard, open the developer section, select the endpoint for this link, and reveal its signing secret."}]`
 
 ```python
 from clickruntime import on_event, log, notify, verify, credentials
 
 @on_event
 def handle(event):
-    if not verify.stripe(event.body, event.header("stripe-signature"), credentials.secret("STRIPE_WEBHOOK_SECRET")):
+    if not verify.stripe(event.body, event.header("stripe-signature"), credentials.secret("STRIPE_SIGNING_SECRET")):
         raise ValueError("Stripe signature did not verify")
     body = event.json or {}
     if body.get("type") != "checkout.session.completed":
@@ -377,7 +377,7 @@ def handle(event):
 Prompt: "Whenever my Typeform is submitted, add a row with the name and email to my Signups sheet."
 
 - pattern: `incoming`
-- setup_needs: `[{"kind": "connection", "provider": "google", "name": "work"}, {"kind": "secret", "provider": "typeform", "name": "TYPEFORM_WEBHOOK_SECRET", "hint": "In Typeform, open Connect > Webhooks, edit the webhook, and set a secret."}]`
+- setup_needs: `[{"kind": "connection", "provider": "google", "name": "work"}, {"kind": "secret", "provider": "typeform", "name": "TYPEFORM_SIGNING_SECRET", "hint": "In Typeform, open the Connect tab, edit the delivery to this link, and set a secret."}]`
 
 ```python
 from google.oauth2.credentials import Credentials
@@ -391,7 +391,7 @@ EMAIL_REF = "email"
 
 @on_event
 def handle(event):
-    if not verify.typeform(event.body, event.header("typeform-signature"), credentials.secret("TYPEFORM_WEBHOOK_SECRET")):
+    if not verify.typeform(event.body, event.header("typeform-signature"), credentials.secret("TYPEFORM_SIGNING_SECRET")):
         raise ValueError("Typeform signature did not verify")
     if state.get(f"seen:{event.event_id}"):
         return {"duplicate": True}
@@ -410,7 +410,7 @@ def handle(event):
 
 ## 14. Form submission, send a confirmation email
 
-Prompt: "Whenever someone fills my Tally form, send them a thank-you email from hello@mydomain.com."
+Prompt: "Whenever someone fills my Tally form, send them a thank-you email from my own domain."
 
 - pattern: `incoming`
 - setup_needs: `[{"kind": "secret", "provider": "resend", "name": "RESEND_API_KEY", "hint": "In Resend, open API Keys and create a key with sending access only."}]`
@@ -418,7 +418,8 @@ Prompt: "Whenever someone fills my Tally form, send them a thank-you email from 
 ```python
 from clickruntime import on_event, log, http, credentials
 
-FROM = "hello@mydomain.com"
+FROM = "<sender address on your domain>"
+RESEND_SEND_API = "<Resend send-email endpoint>"
 
 @on_event
 def handle(event):
@@ -427,7 +428,7 @@ def handle(event):
     if not to:
         return {"skipped": "no email field"}
     resp = http.post(
-        "https://api.resend.com/emails",
+        RESEND_SEND_API,
         headers={"Authorization": f"Bearer {credentials.secret('RESEND_API_KEY')}", "Idempotency-Key": event.event_id},
         json={"from": FROM, "to": [to], "subject": "Thanks for signing up", "text": "We got your submission and will be in touch."},
     )
@@ -441,7 +442,7 @@ def handle(event):
 Prompt: "When a new issue is opened in my repo, post it to #dev."
 
 - pattern: `incoming`
-- setup_needs: `[{"kind": "notifications"}, {"kind": "secret", "provider": "github", "name": "GITHUB_WEBHOOK_SECRET", "hint": "In the repository's Settings > Webhooks, edit the webhook and set a Secret."}]`
+- setup_needs: `[{"kind": "notifications"}, {"kind": "secret", "provider": "github", "name": "GITHUB_SIGNING_SECRET", "hint": "In the GitHub repository's options, edit the delivery to this link and set a Secret."}]`
 
 ```python
 from clickruntime import on_event, notify, verify, credentials
@@ -453,7 +454,7 @@ def post(text):
 
 @on_event
 def handle(event):
-    if not verify.github(event.body, event.header("x-hub-signature-256"), credentials.secret("GITHUB_WEBHOOK_SECRET")):
+    if not verify.github(event.body, event.header("x-hub-signature-256"), credentials.secret("GITHUB_SIGNING_SECRET")):
         raise ValueError("GitHub signature did not verify")
     if event.header("x-github-event") != "issues" or event.json.get("action") != "opened":
         return {"ignored": True}
@@ -467,7 +468,7 @@ def handle(event):
 Prompt: "Email me whenever a Shopify order over $200 comes in."
 
 - pattern: `incoming`
-- setup_needs: `[{"kind": "secret", "provider": "shopify", "name": "SHOPIFY_WEBHOOK_SECRET", "hint": "In Shopify admin, open Settings > Notifications > Webhooks and copy the signing key shown under the list."}]`
+- setup_needs: `[{"kind": "secret", "provider": "shopify", "name": "SHOPIFY_SIGNING_SECRET", "hint": "In Shopify admin, open the notifications page and copy the signing key shown under the list."}]`
 
 ```python
 from clickruntime import on_event, notify, verify, credentials
@@ -476,7 +477,7 @@ THRESHOLD = 200.0
 
 @on_event
 def handle(event):
-    if not verify.shopify(event.body, event.header("x-shopify-hmac-sha256"), credentials.secret("SHOPIFY_WEBHOOK_SECRET")):
+    if not verify.shopify(event.body, event.header("x-shopify-hmac-sha256"), credentials.secret("SHOPIFY_SIGNING_SECRET")):
         raise ValueError("Shopify signature did not verify")
     order = event.json
     total = float(order.get("total_price") or 0)
@@ -486,12 +487,12 @@ def handle(event):
     return {"total": total, "alerted": True}
 ```
 
-## 17. Generic webhook to Discord
+## 17. Generic event to Discord
 
-Prompt: "When my app sends an alert webhook, forward the message to my Discord channel."
+Prompt: "When my app sends an alert, forward the message to my Discord channel."
 
 - pattern: `incoming`
-- setup_needs: `[{"kind": "secret", "provider": "discord", "name": "DISCORD_WEBHOOK_URL", "hint": "In the Discord channel's settings, open Integrations > Webhooks, create a webhook, and copy its URL."}]`
+- setup_needs: `[{"kind": "secret", "provider": "discord", "name": "DISCORD_POST_URL", "hint": "In the Discord channel, open Edit Channel > Integrations, create an incoming post link, and copy its URL."}]`
 
 ```python
 from clickruntime import on_event, http, credentials
@@ -499,7 +500,7 @@ from clickruntime import on_event, http, credentials
 @on_event
 def handle(event):
     message = (event.json or {}).get("message") or event.body[:1500]
-    http.post(credentials.secret("DISCORD_WEBHOOK_URL"), json={"content": message[:1900]}).raise_for_status()
+    http.post(credentials.secret("DISCORD_POST_URL"), json={"content": message[:1900]}).raise_for_status()
     return {"forwarded": True}
 ```
 
@@ -545,7 +546,7 @@ Prompt: "Every 10 minutes, check the ticket page and text me if it says 'On sale
 from twilio.rest import Client
 from clickruntime import on_trigger, state, http, credentials
 
-URL = "https://tickets.example.com/event/42"
+URL = "<event ticket page address>"
 KEYWORD = "on sale"
 TO = "+15550000000"
 FROM = "+15551111111"
@@ -563,7 +564,7 @@ def run(event):
 
 ## 20. Count events per day and report weekly
 
-Prompt: "Count how many webhook pings my service sends each day and email me a weekly total on Fridays."
+Prompt: "Count how many HTTP callback pings my service sends each day and email me a weekly total on Fridays."
 
 - pattern: `remember_then_schedule`
 - schedule: `{"kind": "weekly", "weekday": "friday", "time": "17:00", "timezone": "UTC"}`

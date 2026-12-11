@@ -106,8 +106,8 @@ Each item is `{kind, provider, name, hint}`. The script reads each one with `cli
   {"kind": "connection", "provider": "google", "name": "personal"},
   {"kind": "notifications"},
   {"kind": "connection", "provider": "email"},
-  {"kind": "secret", "provider": "airtable", "name": "AIRTABLE_TOKEN", "hint": "Create a personal access token at airtable.com/create/tokens with access to the one base."},
-  {"kind": "secret", "provider": "stripe", "name": "STRIPE_WEBHOOK_SECRET", "hint": "In Stripe, open Developers > Webhooks, select the endpoint, and reveal the signing secret."}
+  {"kind": "secret", "provider": "airtable", "name": "AIRTABLE_TOKEN", "hint": "Create a personal access token in Airtable's developer hub with access to the one base."},
+  {"kind": "secret", "provider": "stripe", "name": "STRIPE_SIGNING_SECRET", "hint": "In the Stripe Dashboard, open the developer section, select the endpoint for this link, and reveal its signing secret."}
 ]
 ```
 
@@ -125,7 +125,7 @@ Incoming:
   "script": "...",
   "setup_needs": [
     {"kind": "connection", "provider": "google", "name": "work"},
-    {"kind": "secret", "provider": "typeform", "name": "TYPEFORM_WEBHOOK_SECRET", "hint": "In Typeform, open Connect > Webhooks, edit the webhook, and set a secret."}
+    {"kind": "secret", "provider": "typeform", "name": "TYPEFORM_SIGNING_SECRET", "hint": "In Typeform, open the Connect tab, edit the delivery to this link, and set a secret."}
   ]
 }
 ```

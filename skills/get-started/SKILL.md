@@ -1,6 +1,6 @@
 ---
 name: get-started
-description: Introduce ClickRuntime and set up a first automation. Use when the person has just connected ClickRuntime, asks what it can do or how it works, or wants help with their first scheduled job, monitor, or webhook handler.
+description: Introduce ClickRuntime and set up a first automation. Use when the person has just connected ClickRuntime, asks what it can do or how it works, or wants help with their first scheduled job, monitor, or HTTP callback handler.
 ---
 
 Explicit instructions from the person override this skill. If they ask for something different from these steps, follow them, as long as it stays within the safety rules below.
@@ -10,7 +10,7 @@ Explicit instructions from the person override this skill. If they ask for somet
 ClickRuntime keeps work running after the chat ends. Each automation is a short Python script plus a trigger:
 
 - a schedule (every 5+ minutes, hourly, daily, weekdays, weekly, or monthly at a time and timezone, or a cron expression), or
-- a trigger link that another service sends a JSON event to (a form, a payment, a webhook).
+- a trigger link that another service sends a JSON event to (a form, a payment, an HTTP callback).
 
 The script can call web APIs, read and write Google Sheets, post to Slack, email the owner, and remember values between runs. The assistant builds, deploys and tests the automation itself; the person approves each tool call in this assistant's own permission prompt. Only the person connects accounts (on the provider's consent screen) and adds keys (in the ClickRuntime dashboard).
 
@@ -53,7 +53,7 @@ Some assistants do not show cards. If a tool result has no card, describe the re
 - Python 3.11 with common packages built in. Other PyPI packages can be declared with a pinned version; they install when the script deploys, which makes that deploy take a minute or two longer. Outbound calls are HTTPS only, and scripts can't start processes.
 - Shortest schedule is every 5 minutes.
 - Email to yourself and Slack messages (through ClickRuntime's own Slack app) are built in. Reading from Slack or posting as your own Slack bot, Google, and other OAuth services are connected through the person's own app for that service, set up once in the ClickRuntime dashboard. Several accounts of one service (for example work and personal Google) can be connected under names the person picks. Keys for any other service are added in the ClickRuntime dashboard, not in the chat.
-- Scripts can use AI (`clickruntime.ai`) with no API key, within the workspace's monthly AI tokens, including on the free plan. Prefer automations that work without AI. When a step needs AI (classifying, summarising, extracting from free text), use ClickRuntime's built-in AI. The ClickRuntime SDK gives scripts an AI model with no API key to set up: `from clickruntime import ai`, then `ai.generate(prompt, system=None, max_output_tokens=512, json_schema=None)`, which returns a result with `.text` (and `.json` when `json_schema` is given). Do not ask which AI provider or model to use and do not ask for an AI key: tell the person the automation uses ClickRuntime's built-in AI. Only when the person asks for a specific provider of their own (for example their OpenAI or Anthropic key), save that key as a secret and call that provider's API instead.
+- Scripts can use AI (`from clickruntime import ai`) with no API key, within the workspace's monthly AI tokens, including on the free plan. Prefer automations that work without AI. When a step needs AI (classifying, summarising, extracting from free text), use ClickRuntime's built-in AI. The ClickRuntime SDK gives scripts an AI model with no API key to set up: `from clickruntime import ai`, then `ai.generate(prompt, system=None, max_output_tokens=512, json_schema=None)`, which returns a result with `.text` (and `.json` when `json_schema` is given). Do not ask which AI provider or model to use and do not ask for an AI key: tell the person the automation uses ClickRuntime's built-in AI. Only when the person asks for a specific provider of their own (for example their OpenAI or Anthropic key), save that key as a secret and call that provider's API instead.
 
 ## Refuse or narrow
 

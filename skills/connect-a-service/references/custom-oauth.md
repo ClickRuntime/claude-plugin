@@ -28,7 +28,7 @@ Format:
 - `## Step title` starts a step. Use one heading per step, with a short imperative title ("Create a Slack app", "Add the redirect URL"). Aim for three to seven steps.
 - Plain sentences under it. A blank line starts a new paragraph.
 - `**Create New App**`: a button, menu, tab or field name, exactly as labelled in the service.
-- `[api.slack.com/apps](https://api.slack.com/apps)`: a page to open. Link straight to the console page, not a docs overview. https only.
+- `[Slack app console](SLACK_APP_CONSOLE)`: a page to open, as a markdown link whose text names the page and whose target is the console page itself. Link straight to the console page, not a docs overview. https only.
 - `` `ClickRuntime automations` ``: a value to type or paste. Shown with a copy icon.
 - `{{redirect_url}}`: the ClickRuntime callback URL, with a copy icon. It can sit inside a sentence. Always include it in the step where the service asks for the redirect or callback URL.
 - `{{scopes}}`: every scope of the app, each with a copy icon. Put it on its own line in the step where scopes are chosen. Do not type scopes out by hand.
@@ -49,7 +49,7 @@ Example (Slack):
 
 ```
 ## Create a Slack app
-Go to [api.slack.com/apps](https://api.slack.com/apps) and sign in to your Slack workspace. Click **Create New App**, then **From scratch**. For **App Name** enter `ClickRuntime automations`, pick your workspace and click **Create App**.
+Go to [Slack app console](SLACK_APP_CONSOLE) and sign in to your Slack workspace. Click **Create New App**, then **From scratch**. For **App Name** enter `ClickRuntime automations`, pick your workspace and click **Create App**.
 
 ## Add the redirect URL
 In the left sidebar, open **OAuth & Permissions**. Under **Redirect URLs**, click **Add New Redirect URL**, paste {{redirect_url}}, click **Add**, then **Save URLs**.
@@ -76,11 +76,13 @@ Declare the account in `setup_needs` as `{"kind": "connection", "provider": "not
 ```python
 from clickruntime import http, credentials
 
+API_BASE = "<Notion API base address>"
+
 
 def call_service(path):
     token = credentials.connection("notion", "work")
     headers = {"Authorization": "Bearer " + token}
-    response = http.get("https://api.notion.com/v1" + path, headers=headers, timeout=30)
+    response = http.get(API_BASE + path, headers=headers, timeout=30)
     response.raise_for_status()
     return response.json()
 ```
@@ -90,7 +92,7 @@ Never log, print, return, or store the token.
 ## If something goes wrong
 
 - `provider_incomplete`: the client ID or secret is not saved yet. Send the person to the guide (`website_url`).
-- The service shows a redirect URI mismatch: the callback URL in the service's app settings must match `callback_url` exactly, including `https` and the path.
+- The service shows a redirect URI mismatch: the callback URL in the service's app configuration must match `callback_url` exactly, including `https` and the path.
 - The connection later shows `needs_reauth`: the service revoked the token or does not issue refresh tokens. Call `begin_connection` again with the same slug and account name.
 - To change endpoints or scopes, call `draft_oauth_provider` again with the same slug and the full `setup_notes`; the saved credentials are kept. After a scope change each connected account must reconnect to grant the new scope: call `begin_connection` with the same slug and account name and give its link. The app's page (`website_url`) also lists every account with a Reconnect button; give that link if `begin_connection` fails.
 - The person says a step doesn't match what they see: read the service's docs again, then draft the same slug with corrected `setup_notes`.

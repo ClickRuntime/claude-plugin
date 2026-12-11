@@ -17,7 +17,7 @@ Prefer a starter whose first run will send something, so the person sees it work
 
 ## page-summary-email
 
-Prompt: "Every morning at 8, email me a summary of https://example.com/news."
+Prompt: "Every morning at 8, email me a summary of my news page."
 
 - pattern: `schedule`
 - schedule: `{"kind": "daily", "time": "08:00", "timezone": "Europe/London"}`
@@ -29,7 +29,7 @@ Uses AI when the plan includes it and falls back to the page's first paragraphs 
 from bs4 import BeautifulSoup
 from clickruntime import on_trigger, notify, http, log, ai
 
-URL = "https://example.com/news"
+URL = "<news page address>"
 
 @on_trigger
 def run(event):
@@ -54,7 +54,7 @@ Recipe 1 in [recipes.md](../../write-and-fix-a-script/references/recipes.md) ("P
 
 ## feed-digest-email
 
-Prompt: "Every morning at 7, email me new posts from https://example.com/feed."
+Prompt: "Every morning at 7, email me new posts from my blog's feed."
 
 - pattern: `schedule`
 - schedule: `{"kind": "daily", "time": "07:00", "timezone": "UTC"}`
@@ -64,7 +64,7 @@ Prompt: "Every morning at 7, email me new posts from https://example.com/feed."
 import feedparser
 from clickruntime import on_trigger, notify, state, report_fetched
 
-FEED = "https://example.com/feed"
+FEED = "<feed address>"
 
 @on_trigger
 def run(event):
@@ -84,7 +84,7 @@ def run(event):
 
 ## hn-top-email
 
-`feed-digest-email` with `FEED = "https://news.ycombinator.com/rss"` and the email subject "Top on Hacker News". Send the top 10 every day instead of only new ones (drop the `seen` state and `report_fetched`).
+`feed-digest-email` with `FEED` set to the Hacker News RSS feed and the email subject "Top on Hacker News". Send the top 10 every day instead of only new ones (drop the `seen` state and `report_fetched`).
 
 ## weather-email
 
@@ -99,11 +99,12 @@ Look up the city's latitude and longitude yourself and put them in the script. O
 ```python
 from clickruntime import on_trigger, notify, http
 
+FORECAST_API = "<Open-Meteo forecast endpoint>"
 PLACE, LAT, LON, TZ = "Berlin", 52.52, 13.41, "Europe/Berlin"
 
 @on_trigger
 def run(event):
-    resp = http.get("https://api.open-meteo.com/v1/forecast", params={
+    resp = http.get(FORECAST_API, params={
         "latitude": LAT, "longitude": LON, "timezone": TZ, "forecast_days": 2,
         "daily": "temperature_2m_max,temperature_2m_min,precipitation_probability_max",
     }, timeout=30)
@@ -121,7 +122,7 @@ Recipe 8 in [recipes.md](../../write-and-fix-a-script/references/recipes.md) ("A
 
 ## keyword-watch-email
 
-Prompt: "Every hour, email me when https://example.com/jobs mentions 'remote'."
+Prompt: "Every hour, email me when my jobs page mentions 'remote'."
 
 - pattern: `schedule`
 - schedule: `{"kind": "hourly", "minute": 0, "timezone": "UTC"}`
@@ -131,7 +132,7 @@ Prompt: "Every hour, email me when https://example.com/jobs mentions 'remote'."
 from bs4 import BeautifulSoup
 from clickruntime import on_trigger, notify, http, state
 
-URL, WORD = "https://example.com/jobs", "remote"
+URL, WORD = "<jobs page address>", "remote"
 
 @on_trigger
 def run(event):

@@ -1,13 +1,13 @@
 # ClickRuntime plugin for Claude
 
-Build and run automations that connect your apps, from Claude. Describe what should happen and when. Claude writes a Python script, deploys and tests it, and ClickRuntime runs it on a schedule or when a webhook arrives, calling any app with an API.
+Build and run automations that connect your apps, from Claude. Describe what should happen and when. Claude writes a Python script, deploys and tests it, and ClickRuntime runs it on a schedule or when an event arrives, calling any app with an API.
 
 ClickRuntime builds and runs automations from your AI assistant. Describe what should happen, when, and where the result should go. The assistant writes the automation as a Python script, deploys it to ClickRuntime, runs a test and fixes errors until a run succeeds. ClickRuntime then runs it on its own servers after the chat ends.
 
 Use it when the person wants work to keep happening without them:
 - Connect apps: when something happens in one app, update others. For example, a form submission becomes a row in Airtable and a Slack message.
 - Run on a schedule: every few minutes, hourly, daily, or at set times such as weekdays at 9am in a chosen time zone.
-- React to webhooks from Stripe, Shopify, GitHub, Tally, Typeform or any service that can send one.
+- React to events from Stripe, Shopify, GitHub, Tally, Typeform or any service that can send one.
 - Call any app or API, including internal APIs, web pages and RSS feeds. Slack, Google Sheets, Gmail and Calendar connect with sign-in; other apps use a key saved in the ClickRuntime dashboard.
 - Run multi-step logic in code: fetch, filter, branch, transform, and write to several apps in one run.
 - Use a built-in AI model to classify, summarize or extract from text, with no AI key.
@@ -47,7 +47,7 @@ Documentation, including setup for every assistant: https://clickruntime.com/doc
 ## What it can do
 
 - Build automations that connect apps and sync data between them
-- Run automations on a schedule or when a webhook arrives
+- Run automations on a schedule or when an event arrives
 - Call any app or API, with keys stored outside the chat
 - Classify, summarize or extract text with built-in AI
 - Keep state between runs for new-item handling and change alerts

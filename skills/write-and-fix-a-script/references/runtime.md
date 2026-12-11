@@ -20,7 +20,7 @@ Every script must have the handler its automation needs, applied as a decorator 
 
 A function only named `on_trigger` or `on_event` is not a handler; it must carry the decorator. Do not write a Lambda-style `handler(event, context)` or a `main()`. The handler's return value must be JSON-serializable; it is stored (redacted) as the run result.
 
-Clearing state always deletes every key and metric, whether or not the script has a `@state_cleaner`, and even if it fails. The cleaner runs first, while the state is still readable, so use it only for side effects: undo things outside ClickRuntime that the state points to (for example, remove a webhook the script registered) or log a final value. It does not need to delete keys. A cleaner run does not count against the run allowance.
+Clearing state always deletes every key and metric, whether or not the script has a `@state_cleaner`, and even if it fails. The cleaner runs first, while the state is still readable, so use it only for side effects: undo things outside ClickRuntime that the state points to (for example, remove an HTTP callback the script registered) or log a final value. It does not need to delete keys. A cleaner run does not count against the run allowance.
 
 ```python
 from clickruntime import on_event, on_trigger
@@ -62,7 +62,7 @@ Incoming:
 
 - `event` is the parsed JSON body. Form-encoded bodies may be parsed into an object; `raw_body` is always the original.
 - Headers reach the script unredacted so it can verify signatures. They are masked anywhere they are stored or shown.
-- `verified` is set when the automation has signature settings (`signature` on `save_draft`, `update_draft`, or `change_automation`, or the Trigger link section in the ClickRuntime dashboard): provider `stripe`, `github`, `shopify`, `typeform`, `standard_webhooks`, or `hmac_sha256` (with an optional header, encoding, and prefix). With `require` on, failed deliveries never reach the script. Otherwise it is `null`.
+- `verified` is set when the automation has a signature check (`signature` on `save_draft`, `update_draft`, or `change_automation`, or the Trigger link section in the ClickRuntime dashboard): provider `stripe`, `github`, `shopify`, `typeform`, `standard_webhooks`, or `hmac_sha256` (with an optional header, encoding, and prefix). With `require` on, failed deliveries never reach the script. Otherwise it is `null`.
 - Use `event.event_id` for idempotency. The platform also deduplicates on the sender's id header when present.
 - Use only fields the person or a stored event (`get_latest_event`) has shown. Do not invent fields.
 
@@ -77,12 +77,13 @@ from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from clickruntime import credentials, http
 
+API_BASE = "<the service's API base address>"
 work_token = credentials.connection("google", "work")          # str: access token of the google account named work
 personal_token = credentials.connection("google", "personal")  # str: a second account of the same provider
 key = credentials.secret("AIRTABLE_TOKEN")                     # str: a saved secret
 
 sheets = build("sheets", "v4", credentials=Credentials(work_token), cache_discovery=False)
-http.get("https://api.example.com/me", headers={"Authorization": f"Bearer {work_token}"})
+http.get(API_BASE + "/me", headers={"Authorization": f"Bearer {work_token}"})
 ```
 
 Both functions return a plain `str`: the value itself, not an object or dict. There is no `.access_token`, `.token`, or `["access_token"]` on it; use the string directly.
@@ -152,10 +153,11 @@ A schedule script that checks a source for new items (new rows, emails, orders, 
 ```python
 from clickruntime import on_trigger, report_fetched, state, http
 
+API_BASE = "<the service's API base address>"
 @on_trigger
 def run(event):
     since = state.get("cursor")
-    items = http.get("https://api.example.com/items", params={"since": since}).json()["items"]
+    items = http.get(API_BASE + "/items", params={"since": since}).json()["items"]
     report_fetched(len(items))
     if not items:
         return {"summary": "Nothing new"}
@@ -187,10 +189,10 @@ When the standard library and the packages above cannot do the job, declare the 
 ```
 
 - Pin an exact version (`==`). Leave `dependencies` out to keep the current list; `[]` removes them all.
-- At most 15 packages. Plain PyPI names and version specifiers only: no URLs, paths, `git+`, extras, environment markers, or pip options.
+- At most 15 packages. Plain PyPI names and version specifiers only: no URLs, paths, `git+`, extras, environment markers, or installer options.
 - Packages install as prebuilt wheels for Python 3.11 on Linux x86_64 (manylinux). A package with no such wheel fails with `dependency_build_failed`; pick another version or a lighter package.
 - The installed packages, with what they pull in, must fit in 95 MB unzipped, or the deploy fails with `dependencies_too_large` and the measured size.
-- Do not declare a package that is already available above. Declaring it with no version (or its installed version) is ignored with a note; another version gives `dependency_conflicts_base`. `clickruntime`, `boto3`, `botocore`, `awslambdaric`, `pip`, `setuptools`, and `wheel` give `dependency_not_allowed`.
+- Do not declare a package that is already available above. Declaring it with no version (or its installed version) is ignored with a note; another version gives `dependency_conflicts_base`. `clickruntime`, `boto3`, `botocore`, `awslambdaric`, `setuptools`, and `wheel` give `dependency_not_allowed`.
 - The import name can differ from the package name: `python-dateutil` imports as `dateutil`, `beautifulsoup4` as `bs4`, `pyyaml` as `yaml`, `pillow` as `PIL`, `scikit-learn` as `sklearn`, `python-slugify` as `slugify`, `attrs` as `attr`, `protobuf` as `google.protobuf`. The deploy checks every import against what the packages actually installed and fails with `dependency_import_missing` naming the import when none provides it.
 - Packages install when the script deploys (turning on, or applying a change), so the first deploy of a new package set takes a minute or two longer. `get_automation` shows `deploy.status` `building_dependencies` meanwhile, then `layer.resolved` with the installed versions. An identical package set is reused without reinstalling.
 - Packages known to be malicious (an OSV `MAL-` advisory, or our own deny list, which includes typosquats such as `colourama`) are refused with `blocked_package`; check the spelling of the name.
@@ -198,7 +200,7 @@ When the standard library and the packages above cannot do the job, declare the 
 
 ## What scripts can't do
 
-- Outbound calls only over HTTPS (`https://`, port 443) to public addresses. No `http://` URLs, other ports, raw sockets, UDP, or listening sockets. Email goes through `notify.email_me` or an email service's HTTPS API, not SMTP.
+- Outbound calls only over HTTPS (port 443) to public addresses. No plain HTTP, other ports, raw sockets, UDP, or listening sockets. Email goes through `notify.email_me` or an email service's HTTPS API, not SMTP.
 - No `subprocess`, `os.system`, `os.popen`, `os.exec*`, `os.spawn*`, `os.fork`, `multiprocessing`, or `ctypes`. Use the service's HTTPS API or a pure-Python library instead.
 - `smtplib`, `ftplib`, `imaplib`, `poplib`, `telnetlib`, and `socketserver` can't be imported.
 
@@ -209,27 +211,29 @@ A draft that breaks these rules is rejected with the reason, for example "Starti
 `run_setup_script` runs a script once, outside any automation, and returns its result to you. It is not saved as an automation, has no schedule or trigger link, and nothing is left running afterwards. Use it to:
 
 - Look something up that the automation needs and an API can tell you: a form's field names, a spreadsheet's column headers, a Slack channel id, an Airtable base's tables. Use `purpose: "discover"`. A discovery script only reads.
-- Do one-time setup before an automation goes live: create the spreadsheet with its header row, register a webhook with the sender, create a label or folder. Use `purpose: "setup"` and say in `changes` what it creates or changes outside ClickRuntime.
+- Do one-time setup before an automation goes live: create the spreadsheet with its header row, register an HTTP callback with the sender, create a label or folder. Use `purpose: "setup"` and say in `changes` what it creates or changes outside ClickRuntime.
 
 The script is an ordinary script with an `@on_trigger` handler (`event.type` is `"manual"`). It follows every rule on this page: declare its credentials in `setup_needs` and its packages in `dependencies`, HTTPS only. It has no `state`. Return what you need as a small JSON-serializable value: names, ids, types. Never return or log whole payloads or any credential; the result is redacted like every run.
 
 ```python
 from clickruntime import on_trigger, credentials, http
 
+API_BASE = "<the service's API base address>"
+
 @on_trigger
 def run(event):
     key = credentials.secret("ACME_API_KEY")
-    form = http.get("https://api.acme.example/v1/forms/FORM_ID",
+    form = http.get(API_BASE + "/forms/FORM_ID",
                     headers={"Authorization": f"Bearer {key}"}).json()
     return [{"key": f["id"], "label": f["label"], "type": f["type"]} for f in form["fields"]]
 ```
 
 - Its keys and connections must be set up before it runs. First check `list_connections` and choose the accounts with the person. If something is missing, the call returns `setup_incomplete` with each missing item and its link, and nothing runs. Give the person those links and wait until they say they are done (for discover, also offer that they can tell you the information instead), then call again.
 - Declare the same keys and connections, with the same account names, in the automation that uses the result.
-- Setup scripts must be safe to run twice: check whether the sheet, webhook or label already exists before creating it, and return its id either way.
-- Registering a webhook: when the automation already uses an API key or connection for the sending service (for discovery, other setup, or because the person offered one), and the sender's API can create webhooks, register it with a setup script pointed at the trigger link instead of asking the person to do it in that service. Do not add a key only for this. If it fails, first check the call against the service's API docs (see the next point); give the person the manual steps only if the documented call also fails.
+- Setup scripts must be safe to run twice: check whether the sheet, HTTP callback or label already exists before creating it, and return its id either way.
+- Registering an HTTP callback: when the automation already uses an API key or connection for the sending service (for discovery, other setup, or because the person offered one), and the sender's API can create HTTP callbacks, register it with a setup script pointed at the trigger link instead of asking the person to do it in that service. Do not add a key only for this. If it fails, first check the call against the service's API docs (see the next point); give the person the manual steps only if the documented call also fails.
 - An outside API call that fails with 400, 401, 403, 404, 405 or a similar error is often the wrong endpoint, method, base URL, API version or auth header, not missing access. If you wrote the call without checking the service's API docs, look them up now and compare before concluding the key, plan or account lacks access, and before asking the person to do anything. Say what you found.
-- Put any id the automation needs later (a new spreadsheet id, a webhook id) into the automation's script as a constant. Nothing from a setup run is kept for later runs.
+- Put any id the automation needs later (a new spreadsheet id, an HTTP callback id) into the automation's script as a constant. Nothing from a setup run is kept for later runs.
 - Each setup run counts as one run and shows on the Setup runs page in the ClickRuntime dashboard with its code and result.
 
 ## Run outcomes

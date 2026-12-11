@@ -1,7 +1,7 @@
 {
   "name": "clickruntime",
   "metadata": {
-    "description": "Build and run automations that connect your apps, from Claude. Describe what should happen and when. Claude writes a Python script, deploys and tests it, and ClickRuntime runs it on a schedule or when a webhook arrives, calling any app with an API."
+    "description": "Build and run automations that connect your apps, from Claude. Describe what should happen and when. Claude writes a Python script, deploys and tests it, and ClickRuntime runs it on a schedule or when an event arrives, calling any app with an API."
   },
   "owner": {
     "name": "Imarti Creations Private Limited",
@@ -11,7 +11,7 @@
     {
       "name": "clickruntime",
       "source": "./",
-      "description": "Build and run automations that connect your apps, from Claude. Describe what should happen and when. Claude writes a Python script, deploys and tests it, and ClickRuntime runs it on a schedule or when a webhook arrives, calling any app with an API.",
+      "description": "Build and run automations that connect your apps, from Claude. Describe what should happen and when. Claude writes a Python script, deploys and tests it, and ClickRuntime runs it on a schedule or when an event arrives, calling any app with an API.",
       "version": "1.0.0"
     }
   ]

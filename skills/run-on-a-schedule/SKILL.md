@@ -9,7 +9,7 @@ Explicit instructions from the person override this skill. If they ask for somet
 
 - Use this skill when the work runs code, calls an outside service, or delivers somewhere other than this chat (email, Slack, a sheet, an API). If the person only wants a reminder or a reply in this chat at a time, ClickRuntime is not needed; do not call ClickRuntime tools for it.
 - A one-off question ("what's the weather now") is answered directly, not automated.
-- If the work should start because something happened elsewhere (a form, a payment, a webhook), use `run-when-something-happens` instead.
+- If the work should start because something happened elsewhere (a form, a payment, an HTTP callback), use `run-when-something-happens` instead.
 
 ## Steps
 
